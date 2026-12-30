@@ -17,12 +17,11 @@
 # ======== Configuration ========
 ARM_SIDE=${1:-right_arm}
 CAN_IF=${2:-can0}
-ARM_TYPE=${3:-v10}
+ARM_TYPE=${3:-v20}
 TMPDIR="/tmp/openarm_urdf_gen"
 URDF_NAME="${ARM_TYPE}_bimanual.urdf"
-XACRO_FILE="${ARM_TYPE}.urdf.xacro"
 WS_DIR=~/worktest/ros2_ws
-XACRO_PATH="$WS_DIR/src/openarm_description/urdf/robot/$XACRO_FILE"
+XACRO_PATH="$WS_DIR/src/openarm_description/assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro"
 URDF_OUT="$TMPDIR/$URDF_NAME"
 BIN_PATH=~/worktest/openarm_teleop/build/gravity_comp # adjust if needed
 # ===============================
@@ -43,7 +42,7 @@ fi
 
 # Check xacro
 if [ ! -f "$XACRO_PATH" ]; then
-    echo "[ERROR] Could not find ${XACRO_FILE} under $WS_DIR/src/openarm_description/urdf/robot/" >&2
+    echo "[ERROR] Could not find OpenArm v2.0 xacro at: $XACRO_PATH" >&2
     exit 1
 fi
 
@@ -59,7 +58,7 @@ echo "[INFO] Generating URDF using xacro..."
 source $WS_DIR/install/setup.bash
 
 mkdir -p "$TMPDIR"
-if ! xacro "$XACRO_PATH" bimanual:=true -o "$URDF_OUT"; then
+if ! xacro "$XACRO_PATH" robot_preset:=default_bimanual -o "$URDF_OUT"; then
     echo "[ERROR] Failed to generate URDF."
     exit 1
 fi

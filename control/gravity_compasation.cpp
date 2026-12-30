@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
 
         std::string root_link = "openarm_body_link0";
         std::string leaf_link =
-            (arm_side == "left_arm") ? "openarm_left_hand" : "openarm_right_hand";
+            (arm_side == "left_arm") ? "openarm_left_ee_base_link" : "openarm_right_ee_base_link";
 
         Dynamics arm_dynamics(urdf_path, root_link, leaf_link);
         arm_dynamics.Init();

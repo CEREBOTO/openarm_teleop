@@ -18,7 +18,7 @@
 ARM_SIDE=${1:-right_arm} # Required: left_arm or right_arm
 LEADER_CAN_IF=$2         # Optional: leader CAN interface
 FOLLOWER_CAN_IF=$3       # Optional: follower CAN interface
-ARM_TYPE="v10"           # Fixed for now
+ARM_TYPE="v20"           # OpenArm 2.0 leader/follower
 TMPDIR="/tmp/openarm_urdf_gen"
 
 # Validate arm side
@@ -48,9 +48,8 @@ fi
 # File paths
 LEADER_URDF_PATH="$TMPDIR/${ARM_TYPE}_leader.urdf"
 FOLLOWER_URDF_PATH="$TMPDIR/${ARM_TYPE}_follower.urdf"
-XACRO_FILE="$ARM_TYPE.urdf.xacro"
 WS_DIR=~/worktest/ros2_ws
-XACRO_PATH="$WS_DIR/src/openarm_description/urdf/robot/$XACRO_FILE"
+XACRO_PATH="$WS_DIR/src/openarm_description/assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro"
 BIN_PATH=~/worktest/openarm_teleop/build/unilateral_control
 
 # Check workspace
@@ -70,7 +69,7 @@ fi
 
 # Check xacro
 if [ ! -f "$XACRO_PATH" ]; then
-    echo "[ERROR] Could not find ${XACRO_FILE} under $WS_DIR/src/openarm_description/urdf/robot/" >&2
+    echo "[ERROR] Could not find OpenArm v2.0 xacro at: $XACRO_PATH" >&2
     exit 1
 fi
 
@@ -89,7 +88,7 @@ source "$WS_DIR/install/setup.bash"
 # Generate URDFs
 echo "[INFO] Generating URDFs using xacro..."
 mkdir -p "$TMPDIR"
-if ! xacro "$XACRO_PATH" bimanual:=true -o "$LEADER_URDF_PATH"; then
+if ! xacro "$XACRO_PATH" robot_preset:=default_bimanual -o "$LEADER_URDF_PATH"; then
     echo "[ERROR] Failed to generate URDFs."
     exit 1
 fi
