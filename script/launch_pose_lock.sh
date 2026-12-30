@@ -1,12 +1,13 @@
 #!/bin/bash
-# Launch OpenArm pose hold. Moves to the fixed hold pose, then locks.
-# Usage: launch_pose_hold.sh [left_arm|right_arm] [can_if] [v10|v20]
+# Launch the end-effector pose lock: MIT pose stiffness, gravity, filtered nullspace damping.
+# Recover-to-pose stays on launch_pose_recover.sh.
+# Usage: launch_pose_lock.sh [left_arm|right_arm] [can_if] [v10|v20]
 set -eo pipefail
 
 ARM_SIDE=${1:-right_arm}
 CAN_IF=${2:-can0}
 ARM_TYPE=${3:-v20}
-TMPDIR="/tmp/openarm_pose_hold_urdf"
+TMPDIR="/tmp/openarm_pose_lock_urdf"
 WS_DIR=~/worktest/ros2_ws
 DESC_PREFIX="$WS_DIR/install/openarm_description/share/openarm_description"
 BIN_PATH=~/worktest/openarm_teleop/build/pose_hold
@@ -59,7 +60,7 @@ source "$WS_DIR/install/setup.bash"
 mkdir -p "$TMPDIR"
 URDF_OUT="$TMPDIR/$URDF_NAME"
 xacro "$XACRO_PATH" robot_preset:=default_bimanual -o "$URDF_OUT"
-"$BIN_PATH" "$ARM_SIDE" "$CAN_IF" "$URDF_OUT" "$TIP_LINK" $HOLD_Q
+"$BIN_PATH" "$ARM_SIDE" "$CAN_IF" "$URDF_OUT" "$TIP_LINK" $HOLD_Q doc
 status=$?
 rm -rf "$TMPDIR"
 exit "$status"
