@@ -184,12 +184,14 @@ bool Control::unilateral_step() {
     // get motor status
     std::vector<MotorState> arm_motor_states;
     for (const auto& motor : openarm_->get_arm().get_motors()) {
-        arm_motor_states.push_back({motor.get_position(), motor.get_velocity(), motor.get_torque()});
+        arm_motor_states.push_back(
+            {motor.get_position(), motor.get_velocity(), motor.get_torque()});
     }
 
     std::vector<MotorState> gripper_motor_states;
     for (const auto& motor : openarm_->get_gripper().get_motors()) {
-        gripper_motor_states.push_back({motor.get_position(), motor.get_velocity(), motor.get_torque()});
+        gripper_motor_states.push_back(
+            {motor.get_position(), motor.get_velocity(), motor.get_torque()});
     }
 
     // convert joint to motor
@@ -290,9 +292,9 @@ bool Control::unilateral_step() {
         std::vector<openarm::damiao_motor::MITParam> arm_cmds;
         arm_cmds.reserve(arm_motor_refs.size());
         for (size_t i = 0; i < arm_motor_refs.size(); ++i) {
-            arm_cmds.emplace_back(openarm::damiao_motor::MITParam{
-                Kp_[i], Kd_[i], arm_motor_refs[i].position, arm_motor_refs[i].velocity,
-                gravity[i]});
+            arm_cmds.emplace_back(
+                openarm::damiao_motor::MITParam{Kp_[i], Kd_[i], arm_motor_refs[i].position,
+                                                arm_motor_refs[i].velocity, gravity[i]});
         }
 
         std::vector<openarm::damiao_motor::MITParam> hand_cmds;

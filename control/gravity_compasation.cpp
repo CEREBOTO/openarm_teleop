@@ -95,8 +95,8 @@ int main(int argc, char** argv) {
             openarm_init::OpenArmInitializer::initialize_openarm(can_interface, true);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        const auto control_period = std::chrono::nanoseconds(
-            static_cast<int64_t>(1'000'000'000.0 / FREQUENCY));
+        const auto control_period =
+            std::chrono::nanoseconds(static_cast<int64_t>(1'000'000'000.0 / FREQUENCY));
         auto next_tick = std::chrono::steady_clock::now();
 
         auto start_time = std::chrono::high_resolution_clock::now();

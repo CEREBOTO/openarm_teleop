@@ -75,7 +75,8 @@ constexpr double kDocCartIntRestW = 0.10;
 constexpr double kDocCartIntLeak = 0.992;
 constexpr double kDocVelAlpha = 0.28;
 constexpr double kFricFc[kArmJointCount] = {0.306, 0.306, 0.40, 0.166, 0.050, 0.093, 0.172};
-constexpr double kFricK[kArmJointCount] = {28.417, 28.417, 29.065, 130.038, 151.771, 242.287, 7.888};
+constexpr double kFricK[kArmJointCount] = {28.417,  28.417,  29.065, 130.038,
+                                           151.771, 242.287, 7.888};
 constexpr double kFricFv[kArmJointCount] = {0.063, 0.063, 0.604, 0.813, 0.029, 0.072, 0.084};
 constexpr double kFricFo[kArmJointCount] = {0.088, 0.088, 0.008, -0.058, 0.005, 0.009, -0.059};
 constexpr double kDocMaxCorrection = 0.10;
@@ -106,14 +107,14 @@ constexpr double kMoveTimeoutS = 30.0;
 constexpr const char* kLogDir = "/home/cereboto/worktest/openarm_pose_hold/logs";
 
 // Nullspace-budget hold: J3 centered, elbow bent, gripper horizontal.
-constexpr double kHoldV2Right[kArmJointCount] = {
-    0.523599, 0.523599, 0.000000, 1.151917, 0.453466, 0.152308, 0.207230};
-constexpr double kHoldV2Left[kArmJointCount] = {
-    -0.523599, -0.523599, 0.000000, 1.151917, -0.453466, -0.152308, -0.207230};
-constexpr double kHoldV1Right[kArmJointCount] = {
-    -0.1057, 0.2371, 0.1387, 1.8163, 0.2643, 0.0734, -0.1661};
-constexpr double kHoldV1Left[kArmJointCount] = {
-    0.1057, -0.2371, -0.1387, 1.8163, -0.2643, -0.0734, 0.1661};
+constexpr double kHoldV2Right[kArmJointCount] = {0.523599, 0.523599, 0.000000, 1.151917,
+                                                 0.453466, 0.152308, 0.207230};
+constexpr double kHoldV2Left[kArmJointCount] = {-0.523599, -0.523599, 0.000000, 1.151917,
+                                                -0.453466, -0.152308, -0.207230};
+constexpr double kHoldV1Right[kArmJointCount] = {-0.1057, 0.2371, 0.1387, 1.8163,
+                                                 0.2643,  0.0734, -0.1661};
+constexpr double kHoldV1Left[kArmJointCount] = {0.1057,  -0.2371, -0.1387, 1.8163,
+                                                -0.2643, -0.0734, 0.1661};
 
 std::string log_stamp() {
     const auto now = std::chrono::system_clock::now();
@@ -201,8 +202,8 @@ Eigen::MatrixXd torque_null_projector(const Eigen::MatrixXd& jacobian, double da
     return Eigen::MatrixXd::Identity(cols, cols) - jacobian.transpose() * j_pinv.transpose();
 }
 
-Eigen::MatrixXd preferred_pseudoinverse(const Eigen::MatrixXd& jacobian,
-                                        const double* preference, double damping) {
+Eigen::MatrixXd preferred_pseudoinverse(const Eigen::MatrixXd& jacobian, const double* preference,
+                                        double damping) {
     const int rows = static_cast<int>(jacobian.rows());
     const int cols = static_cast<int>(jacobian.cols());
     Eigen::MatrixXd weighted = jacobian;
@@ -230,9 +231,8 @@ double clip(double value, double limit) {
 }
 
 double friction_feedforward(size_t index, double velocity) {
-    return kDocFrictionScale *
-               (kFricFc[index] * std::tanh(0.1 * kFricK[index] * velocity) +
-                kFricFv[index] * velocity) +
+    return kDocFrictionScale * (kFricFc[index] * std::tanh(0.1 * kFricK[index] * velocity) +
+                                kFricFv[index] * velocity) +
            kFricFo[index];
 }
 
@@ -244,10 +244,12 @@ Eigen::Vector3d smooth_deadzone(const Eigen::Vector3d& vector, double deadzone) 
     return vector * ((norm - deadzone) / norm);
 }
 
-Eigen::Matrix<double, 7, 1> cartesian_impedance_torque(
-    const Eigen::MatrixXd& jacobian, const Eigen::Vector3d& pos_err,
-    const Eigen::Vector3d& rot_err, const Eigen::Matrix<double, 6, 1>& twist,
-    const Eigen::Vector3d& pos_int, const Eigen::Vector3d& rot_int) {
+Eigen::Matrix<double, 7, 1> cartesian_impedance_torque(const Eigen::MatrixXd& jacobian,
+                                                       const Eigen::Vector3d& pos_err,
+                                                       const Eigen::Vector3d& rot_err,
+                                                       const Eigen::Matrix<double, 6, 1>& twist,
+                                                       const Eigen::Vector3d& pos_int,
+                                                       const Eigen::Vector3d& rot_int) {
     const Eigen::Vector3d pos_err_use = smooth_deadzone(pos_err, kDocCartPosDeadzone);
     const Eigen::Vector3d rot_err_use = smooth_deadzone(rot_err, kDocCartRotDeadzone);
     Eigen::Matrix<double, 6, 1> twist_use;
@@ -256,10 +258,10 @@ Eigen::Matrix<double, 7, 1> cartesian_impedance_torque(
     const double kd_pos = kDocCartZeta * 2.0 * std::sqrt(kDocCartKpPos);
     const double kd_rot = kDocCartZeta * 2.0 * std::sqrt(kDocCartKpRot);
     Eigen::Matrix<double, 6, 1> wrench;
-    wrench.head<3>() = kDocCartKpPos * pos_err_use - kd_pos * twist_use.head<3>() +
-                       kDocCartKiPos * pos_int;
-    wrench.tail<3>() = kDocCartKpRot * rot_err_use - kd_rot * twist_use.tail<3>() +
-                       kDocCartKiRot * rot_int;
+    wrench.head<3>() =
+        kDocCartKpPos * pos_err_use - kd_pos * twist_use.head<3>() + kDocCartKiPos * pos_int;
+    wrench.tail<3>() =
+        kDocCartKpRot * rot_err_use - kd_rot * twist_use.tail<3>() + kDocCartKiRot * rot_int;
     for (int i = 0; i < 3; ++i) {
         wrench[i] = clip(wrench[i], kDocCartForcePos);
         wrench[i + 3] = clip(wrench[i + 3], kDocCartForceRot);
@@ -281,8 +283,7 @@ double doc_nullspace_damping(double null_speed) {
     const double speed = std::abs(null_speed);
     const double low = std::exp(-(speed / 0.12) * (speed / 0.12));
     const double high = 1.0 / (1.0 + std::exp(-(speed - kDocDnsHighSpeed) / 0.12));
-    return kDocDnsMid + (kDocDnsLow - kDocDnsMid) * low +
-           (kDocDnsHigh - kDocDnsMid) * high;
+    return kDocDnsMid + (kDocDnsLow - kDocDnsMid) * low + (kDocDnsHigh - kDocDnsMid) * high;
 }
 
 void read_arm(openarm::can::socket::OpenArm* openarm, std::vector<double>& q,
@@ -321,9 +322,8 @@ bool slew_to_pose(openarm::can::socket::OpenArm* openarm, Dynamics& arm_dynamics
                   std::chrono::steady_clock::time_point& next_tick, bool allow_abort_home) {
     const double dt = 1.0 / FREQUENCY;
     const double max_step = kSlewRadS * dt;
-    const auto deadline =
-        std::chrono::steady_clock::now() +
-        std::chrono::milliseconds(static_cast<int>(kMoveTimeoutS * 1000.0));
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(static_cast<int>(kMoveTimeoutS * 1000.0));
     while (std::chrono::steady_clock::now() < deadline) {
         if (allow_abort_home && abort_home) {
             return false;
@@ -350,8 +350,8 @@ bool slew_to_pose(openarm::can::socket::OpenArm* openarm, Dynamics& arm_dynamics
         cmds.reserve(kArmJointCount);
         for (size_t i = 0; i < kArmJointCount; ++i) {
             const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-            cmds.push_back(openarm::damiao_motor::MITParam{
-                kMoveKp[i], kMoveKd[i], q_cmd[i], 0.0, tau_ff});
+            cmds.push_back(
+                openarm::damiao_motor::MITParam{kMoveKp[i], kMoveKd[i], q_cmd[i], 0.0, tau_ff});
         }
         openarm->get_arm().mit_control_all(cmds);
         hold_gripper(openarm, gripper_q);
@@ -455,22 +455,22 @@ int main(int argc, char** argv) {
             std::cout << "After lock, MIT pose stiffness holds the gripper." << std::endl;
             std::cout << "Cartesian impedance is added on the MIT torque path. Kp_pos="
                       << kDocCartKpPos << " Kp_rot=" << kDocCartKpRot << "." << std::endl;
-            std::cout << "Cartesian overlay adds a small velocity damping, zeta="
-                      << kDocCartZeta << "." << std::endl;
+            std::cout << "Cartesian overlay adds a small velocity damping, zeta=" << kDocCartZeta
+                      << "." << std::endl;
             std::cout << "Task damping stays quiet at rest, then rises with end-effector speed."
                       << std::endl;
             std::cout << "Cartesian overlay stays quiet inside the rest deadzone, then ramps in."
                       << std::endl;
-            std::cout << "Nullspace damping uses N^T and filtered joint velocity. Motor torque is not fed back."
+            std::cout << "Nullspace damping uses N^T and filtered joint velocity. Motor torque is "
+                         "not fed back."
                       << std::endl;
-            std::cout << "MIT qd_des follows the filtered nullspace velocity."
-                      << std::endl;
+            std::cout << "MIT qd_des follows the filtered nullspace velocity." << std::endl;
             std::cout << "Friction feedforward uses the follower tanh model, scale="
                       << kDocFrictionScale << "." << std::endl;
             std::cout << "Coriolis feedforward is off. Rest Cartesian integral is off."
                       << std::endl;
-            std::cout << "Nullspace damping D_ns=" << kDocDnsLow << "/" << kDocDnsMid
-                      << "/" << kDocDnsHigh << " by speed." << std::endl;
+            std::cout << "Nullspace damping D_ns=" << kDocDnsLow << "/" << kDocDnsMid << "/"
+                      << kDocDnsHigh << " by speed." << std::endl;
             std::cout << "A 0.5 s watchdog holds the current joints if the loop stalls."
                       << std::endl;
         } else {
@@ -488,8 +488,8 @@ int main(int argc, char** argv) {
             openarm_init::OpenArmInitializer::initialize_openarm(can_interface, true);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        const auto control_period = std::chrono::nanoseconds(
-            static_cast<int64_t>(1'000'000'000.0 / FREQUENCY));
+        const auto control_period =
+            std::chrono::nanoseconds(static_cast<int64_t>(1'000'000'000.0 / FREQUENCY));
         auto next_tick = std::chrono::steady_clock::now();
 
         std::vector<double> q(kArmJointCount, 0.0);
@@ -574,8 +574,8 @@ int main(int argc, char** argv) {
             cmds.reserve(kArmJointCount);
             for (size_t i = 0; i < kArmJointCount; ++i) {
                 const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                cmds.push_back(openarm::damiao_motor::MITParam{
-                    kMoveKp[i], kMoveKd[i], q_cmd[i], 0.0, tau_ff});
+                cmds.push_back(
+                    openarm::damiao_motor::MITParam{kMoveKp[i], kMoveKd[i], q_cmd[i], 0.0, tau_ff});
             }
             openarm->get_arm().mit_control_all(cmds);
             hold_gripper(openarm, gripper_q);
@@ -609,8 +609,8 @@ int main(int argc, char** argv) {
                 read_arm(openarm, q, qd);
                 q_cmd = q;
                 std::vector<double> q_zero(kArmJointCount, 0.0);
-                if (!slew_to_pose(openarm, arm_dynamics, q, qd, gravity, q_cmd, q_zero,
-                                  gripper_q, control_period, next_tick, true)) {
+                if (!slew_to_pose(openarm, arm_dynamics, q, qd, gravity, q_cmd, q_zero, gripper_q,
+                                  control_period, next_tick, true)) {
                     std::cerr << "[WARN] zero pose was not reached" << std::endl;
                 }
             }
@@ -632,9 +632,8 @@ int main(int argc, char** argv) {
 
         std::vector<double> q_lock = q;
         std::cout << "Settling at the hold pose..." << std::endl;
-        const auto settle_deadline =
-            std::chrono::steady_clock::now() +
-            std::chrono::milliseconds(static_cast<int>(kSettleS * 1000.0));
+        const auto settle_deadline = std::chrono::steady_clock::now() +
+                                     std::chrono::milliseconds(static_cast<int>(kSettleS * 1000.0));
         while (keep_running && std::chrono::steady_clock::now() < settle_deadline) {
             read_arm(openarm, q, qd);
             arm_dynamics.GetGravity(q.data(), gravity.data());
@@ -642,8 +641,8 @@ int main(int argc, char** argv) {
             cmds.reserve(kArmJointCount);
             for (size_t i = 0; i < kArmJointCount; ++i) {
                 const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                cmds.push_back(openarm::damiao_motor::MITParam{
-                    kLockKp[i], kLockKd[i], q_lock[i], 0.0, tau_ff});
+                cmds.push_back(openarm::damiao_motor::MITParam{kLockKp[i], kLockKd[i], q_lock[i],
+                                                               0.0, tau_ff});
             }
             openarm->get_arm().mit_control_all(cmds);
             hold_gripper(openarm, gripper_q);
@@ -697,26 +696,19 @@ int main(int argc, char** argv) {
             for (size_t i = 0; i < kArmJointCount; ++i) {
                 param_log << (i == 0 ? "" : " ") << log_kd[i];
             }
-            param_log << "\ncart_kp_pos=" << kDocCartKpPos
-                      << "\ncart_kp_rot=" << kDocCartKpRot
+            param_log << "\ncart_kp_pos=" << kDocCartKpPos << "\ncart_kp_rot=" << kDocCartKpRot
                       << "\nlevel_pitch_up_deg="
                       << (doc_mode ? kDocLevelPitchUpRad * 180.0 / 3.141592653589793 : 0.0)
-                      << "\ncart_zeta=" << kDocCartZeta
-                      << "\ncart_tau_rate=" << kDocCartTauRate
+                      << "\ncart_zeta=" << kDocCartZeta << "\ncart_tau_rate=" << kDocCartTauRate
                       << "\ncorr_gain=" << (doc_mode ? kDocCorrGain : correction_gain)
                       << "\nfriction_scale=" << kDocFrictionScale
                       << "\ncoriolis_scale=" << kDocCoriolisScale
-                      << "\ncart_ki_pos=" << kDocCartKiPos
-                      << "\ncart_ki_rot=" << kDocCartKiRot
-                      << "\nvel_alpha=" << kDocVelAlpha
-                      << "\ntwist_alpha=" << kDocCartTwistAlpha
+                      << "\ncart_ki_pos=" << kDocCartKiPos << "\ncart_ki_rot=" << kDocCartKiRot
+                      << "\nvel_alpha=" << kDocVelAlpha << "\ntwist_alpha=" << kDocCartTwistAlpha
                       << "\ndns=" << kDocDnsLow << "/" << kDocDnsMid << "/" << kDocDnsHigh
-                      << "\ndns_high_speed=" << kDocDnsHighSpeed
-                      << "\ntask_damp=" << kDocTaskDamp
-                      << "\nrunaway_qd=" << kDocRunawayQd
-                      << "\nrunaway_ang=" << kDocRunawayAng
-                      << "\nrunaway_wrist_qd=" << kDocRunawayWristQd
-                      << "\nhold_q=";
+                      << "\ndns_high_speed=" << kDocDnsHighSpeed << "\ntask_damp=" << kDocTaskDamp
+                      << "\nrunaway_qd=" << kDocRunawayQd << "\nrunaway_ang=" << kDocRunawayAng
+                      << "\nrunaway_wrist_qd=" << kDocRunawayWristQd << "\nhold_q=";
             for (size_t i = 0; i < kArmJointCount; ++i) {
                 param_log << (i == 0 ? "" : " ") << q_hold[i];
             }
@@ -762,10 +754,9 @@ int main(int argc, char** argv) {
             const double ee_ang = twist.tail<3>().norm();
             // Gentle swivel can raise joint speed. Freeze doc only on sustained
             // runaway, not on a single spike that felt like a stick.
-            const bool runaway_sample =
-                max_qd >= kDocRunawayQd || ee_ang >= kDocRunawayAng ||
-                std::abs(qd[5]) >= kDocRunawayWristQd ||
-                std::abs(qd[6]) >= kDocRunawayWristQd;
+            const bool runaway_sample = max_qd >= kDocRunawayQd || ee_ang >= kDocRunawayAng ||
+                                        std::abs(qd[5]) >= kDocRunawayWristQd ||
+                                        std::abs(qd[6]) >= kDocRunawayWristQd;
             if (doc_mode) {
                 if (runaway_sample) {
                     ++runaway_count;
@@ -774,11 +765,9 @@ int main(int argc, char** argv) {
                 }
             }
             const bool shaking_now =
-                doc_mode ? (runaway_count >= kDocRunawayCycles)
-                         : (max_qd >= kShakeQd);
+                doc_mode ? (runaway_count >= kDocRunawayCycles) : (max_qd >= kShakeQd);
             const bool shake_slow =
-                doc_mode ? (max_qd < kShakeReleaseQd && ee_ang < 0.40)
-                         : (max_qd < kShakeReleaseQd);
+                doc_mode ? (max_qd < kShakeReleaseQd && ee_ang < 0.40) : (max_qd < kShakeReleaseQd);
 
             std::vector<openarm::damiao_motor::MITParam> cmds;
             cmds.reserve(kArmJointCount);
@@ -786,8 +775,7 @@ int main(int argc, char** argv) {
             double log_task_damp = 0.0;
             std::vector<double> log_tau_cart(kArmJointCount, 0.0);
             const auto now_loop = std::chrono::steady_clock::now();
-            const double loop_gap =
-                std::chrono::duration<double>(now_loop - last_loop).count();
+            const double loop_gap = std::chrono::duration<double>(now_loop - last_loop).count();
             last_loop = now_loop;
             qd_filt = (1.0 - kDocVelAlpha) * qd_filt + kDocVelAlpha * qd_vec;
             for (size_t i = 0; i < kArmJointCount; ++i) {
@@ -806,8 +794,8 @@ int main(int argc, char** argv) {
                 rot_int.setZero();
                 for (size_t i = 0; i < kArmJointCount; ++i) {
                     const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                    cmds.push_back(openarm::damiao_motor::MITParam{
-                        kLockKp[i], kLockKd[i], q_lock[i], 0.0, tau_ff});
+                    cmds.push_back(openarm::damiao_motor::MITParam{kLockKp[i], kLockKd[i],
+                                                                   q_lock[i], 0.0, tau_ff});
                 }
             } else if (shaking_now) {
                 watchdog_hold = false;
@@ -825,8 +813,8 @@ int main(int argc, char** argv) {
                 rot_int.setZero();
                 for (size_t i = 0; i < kArmJointCount; ++i) {
                     const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                    cmds.push_back(openarm::damiao_motor::MITParam{
-                        kLockKp[i], kLockKd[i], q_lock[i], 0.0, tau_ff});
+                    cmds.push_back(openarm::damiao_motor::MITParam{kLockKp[i], kLockKd[i],
+                                                                   q_lock[i], 0.0, tau_ff});
                 }
             } else if (holding_shake) {
                 if (shake_slow) {
@@ -841,133 +829,133 @@ int main(int argc, char** argv) {
                     rot_int.setZero();
                     for (size_t i = 0; i < kArmJointCount; ++i) {
                         const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                        cmds.push_back(openarm::damiao_motor::MITParam{
-                            kLockKp[i], kLockKd[i], q_lock[i], 0.0, tau_ff});
+                        cmds.push_back(openarm::damiao_motor::MITParam{kLockKp[i], kLockKd[i],
+                                                                       q_lock[i], 0.0, tau_ff});
                     }
                 } else {
                     holding_shake = false;
                 }
             }
             if (!holding_shake && !shaking_now && !(doc_mode && loop_gap > kDocWatchdogS)) {
-            if (doc_mode) {
-                watchdog_hold = false;
-                Eigen::Matrix<double, 6, 1> err;
-                err.head<3>() = pos_err;
-                err.tail<3>() = rot_err;
-                Eigen::VectorXd dq = Eigen::VectorXd::Zero(7);
-                if (pos_err.norm() >= kDocPosDeadzone || rot_err.norm() >= kDocRotDeadzone) {
-                    Eigen::Matrix<double, 6, 1> weights;
-                    weights << kDocPosWeight, kDocPosWeight, kDocPosWeight,
-                        kDocRotWeight, kDocRotWeight, kDocRotWeight;
-                    Eigen::MatrixXd weighted_jacobian = jacobian;
-                    Eigen::Matrix<double, 6, 1> weighted_error = err;
-                    for (int row = 0; row < 6; ++row) {
-                        weighted_jacobian.row(row) *= weights[row];
-                        weighted_error[row] *= weights[row];
+                if (doc_mode) {
+                    watchdog_hold = false;
+                    Eigen::Matrix<double, 6, 1> err;
+                    err.head<3>() = pos_err;
+                    err.tail<3>() = rot_err;
+                    Eigen::VectorXd dq = Eigen::VectorXd::Zero(7);
+                    if (pos_err.norm() >= kDocPosDeadzone || rot_err.norm() >= kDocRotDeadzone) {
+                        Eigen::Matrix<double, 6, 1> weights;
+                        weights << kDocPosWeight, kDocPosWeight, kDocPosWeight, kDocRotWeight,
+                            kDocRotWeight, kDocRotWeight;
+                        Eigen::MatrixXd weighted_jacobian = jacobian;
+                        Eigen::Matrix<double, 6, 1> weighted_error = err;
+                        for (int row = 0; row < 6; ++row) {
+                            weighted_jacobian.row(row) *= weights[row];
+                            weighted_error[row] *= weights[row];
+                        }
+                        dq = kDocCorrGain *
+                             (preferred_pseudoinverse(weighted_jacobian, kDocJointPreference,
+                                                      kDocJacDamping) *
+                              weighted_error);
+                        for (int i = 0; i < 7; ++i) {
+                            dq[i] = clip(dq[i], kDocMaxCorrection);
+                        }
                     }
-                    dq = kDocCorrGain * (preferred_pseudoinverse(
-                                           weighted_jacobian, kDocJointPreference,
-                                           kDocJacDamping) *
-                                       weighted_error);
+                    const Eigen::MatrixXd j_pinv = damped_pseudoinverse(jacobian, kDocJacDamping);
+                    const Eigen::MatrixXd null =
+                        Eigen::MatrixXd::Identity(7, 7) - j_pinv * jacobian;
+                    const Eigen::MatrixXd null_tau =
+                        torque_null_projector(jacobian, kDocJacDamping);
+                    const Eigen::VectorXd qd_null_damp = null * qd_filt;
+                    const Eigen::VectorXd tau_null_damp = null_tau * qd_filt;
+                    const Eigen::VectorXd qd_task = qd_filt - qd_null_damp;
+                    const double dns = doc_nullspace_damping(qd_null_damp.norm());
+                    const double task_damp = doc_task_damping(ee_lin, ee_ang);
+                    log_dns = dns;
+                    log_task_damp = task_damp;
+                    const Eigen::Matrix<double, 6, 1> twist_filt = jacobian * qd_filt;
+                    twist_cart =
+                        (1.0 - kDocCartTwistAlpha) * twist_cart + kDocCartTwistAlpha * twist_filt;
+                    const double dt = std::chrono::duration<double>(control_period).count();
+                    if (kDocCartKiPos <= 0.0 && kDocCartKiRot <= 0.0) {
+                        pos_int.setZero();
+                        rot_int.setZero();
+                    } else if (max_qd < kDocCartIntRestQd && ee_ang < kDocCartIntRestW) {
+                        pos_int += pos_err * dt;
+                        rot_int += rot_err * dt;
+                    } else {
+                        pos_int *= kDocCartIntLeak;
+                        rot_int *= kDocCartIntLeak;
+                    }
+                    if (kDocCartKiPos > 0.0) {
+                        const double pos_int_limit = kDocCartIntForcePos / kDocCartKiPos;
+                        if (pos_int.norm() > pos_int_limit) {
+                            pos_int *= pos_int_limit / pos_int.norm();
+                        }
+                    }
+                    if (kDocCartKiRot > 0.0) {
+                        const double rot_int_limit = kDocCartIntForceRot / kDocCartKiRot;
+                        if (rot_int.norm() > rot_int_limit) {
+                            rot_int *= rot_int_limit / rot_int.norm();
+                        }
+                    }
+                    Eigen::Matrix<double, 7, 1> tau_cart = cartesian_impedance_torque(
+                        jacobian, pos_err, rot_err, twist_cart, pos_int, rot_int);
+                    const double ramp =
+                        std::min(1.0, std::chrono::duration<double>(
+                                          std::chrono::steady_clock::now() - lock_started)
+                                              .count() /
+                                          kDocCartRampS);
+                    const double tau_step = kDocCartTauRate * dt;
+                    tau_cart *= ramp;
                     for (int i = 0; i < 7; ++i) {
-                        dq[i] = clip(dq[i], kDocMaxCorrection);
+                        const double delta = clip(tau_cart[i] - tau_cart_prev[i], tau_step);
+                        tau_cart[i] = tau_cart_prev[i] + delta;
                     }
-                }
-                const Eigen::MatrixXd j_pinv = damped_pseudoinverse(jacobian, kDocJacDamping);
-                const Eigen::MatrixXd null =
-                    Eigen::MatrixXd::Identity(7, 7) - j_pinv * jacobian;
-                const Eigen::MatrixXd null_tau =
-                    torque_null_projector(jacobian, kDocJacDamping);
-                const Eigen::VectorXd qd_null_damp = null * qd_filt;
-                const Eigen::VectorXd tau_null_damp = null_tau * qd_filt;
-                const Eigen::VectorXd qd_task = qd_filt - qd_null_damp;
-                const double dns = doc_nullspace_damping(qd_null_damp.norm());
-                const double task_damp = doc_task_damping(ee_lin, ee_ang);
-                log_dns = dns;
-                log_task_damp = task_damp;
-                const Eigen::Matrix<double, 6, 1> twist_filt = jacobian * qd_filt;
-                twist_cart = (1.0 - kDocCartTwistAlpha) * twist_cart +
-                             kDocCartTwistAlpha * twist_filt;
-                const double dt = std::chrono::duration<double>(control_period).count();
-                if (kDocCartKiPos <= 0.0 && kDocCartKiRot <= 0.0) {
-                    pos_int.setZero();
-                    rot_int.setZero();
-                } else if (max_qd < kDocCartIntRestQd && ee_ang < kDocCartIntRestW) {
-                    pos_int += pos_err * dt;
-                    rot_int += rot_err * dt;
+                    tau_cart_prev = tau_cart;
+                    for (size_t i = 0; i < kArmJointCount; ++i) {
+                        log_tau_cart[i] = tau_cart[static_cast<int>(i)];
+                    }
+                    for (size_t i = 0; i < kArmJointCount; ++i) {
+                        const double tau_cor =
+                            clip(kDocCoriolisScale * coriolis[i], kDocCoriolisLimit);
+                        const double tau_ff =
+                            clip(kGravityScale[i] * gravity[i] + tau_cor +
+                                     friction_feedforward(i, qd_filt[static_cast<int>(i)]) -
+                                     dns * tau_null_damp[static_cast<int>(i)] -
+                                     task_damp * qd_task[static_cast<int>(i)] +
+                                     tau_cart[static_cast<int>(i)],
+                                 kEffortLimit[i]);
+                        const double q_des = q[i] + dq[static_cast<int>(i)];
+                        const double qd_des =
+                            clip(qd_null_damp[static_cast<int>(i)], kDocQdDesLimit);
+                        cmds.push_back(openarm::damiao_motor::MITParam{kDocKp[i], kDocKd[i], q_des,
+                                                                       qd_des, tau_ff});
+                    }
                 } else {
-                    pos_int *= kDocCartIntLeak;
-                    rot_int *= kDocCartIntLeak;
-                }
-                if (kDocCartKiPos > 0.0) {
-                    const double pos_int_limit = kDocCartIntForcePos / kDocCartKiPos;
-                    if (pos_int.norm() > pos_int_limit) {
-                        pos_int *= pos_int_limit / pos_int.norm();
+                    holding_shake = false;
+                    watchdog_hold = false;
+                    Eigen::Matrix<double, 6, 1> err;
+                    err.head<3>() = pos_err;
+                    err.tail<3>() = rot_err;
+                    const Eigen::MatrixXd j_pinv = damped_pseudoinverse(jacobian, jac_damping);
+                    Eigen::VectorXd dq = Eigen::VectorXd::Zero(7);
+                    if (pos_err.norm() >= pos_deadzone || rot_err.norm() >= rot_deadzone) {
+                        dq = correction_gain * (j_pinv * err);
+                        for (int i = 0; i < 7; ++i) {
+                            dq[i] = clip(dq[i], max_correction);
+                        }
+                    }
+                    const Eigen::MatrixXd null =
+                        Eigen::MatrixXd::Identity(7, 7) - j_pinv * jacobian;
+                    const Eigen::VectorXd qd_null = null * qd_vec;
+                    for (size_t i = 0; i < kArmJointCount; ++i) {
+                        const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
+                        const double q_des = q[i] + dq[static_cast<int>(i)];
+                        cmds.push_back(openarm::damiao_motor::MITParam{
+                            lock_kp[i], lock_kd[i], q_des, qd_null[static_cast<int>(i)], tau_ff});
                     }
                 }
-                if (kDocCartKiRot > 0.0) {
-                    const double rot_int_limit = kDocCartIntForceRot / kDocCartKiRot;
-                    if (rot_int.norm() > rot_int_limit) {
-                        rot_int *= rot_int_limit / rot_int.norm();
-                    }
-                }
-                Eigen::Matrix<double, 7, 1> tau_cart =
-                    cartesian_impedance_torque(jacobian, pos_err, rot_err, twist_cart,
-                                               pos_int, rot_int);
-                const double ramp = std::min(
-                    1.0, std::chrono::duration<double>(std::chrono::steady_clock::now() -
-                                                       lock_started)
-                                 .count() /
-                             kDocCartRampS);
-                const double tau_step = kDocCartTauRate * dt;
-                tau_cart *= ramp;
-                for (int i = 0; i < 7; ++i) {
-                    const double delta = clip(tau_cart[i] - tau_cart_prev[i], tau_step);
-                    tau_cart[i] = tau_cart_prev[i] + delta;
-                }
-                tau_cart_prev = tau_cart;
-                for (size_t i = 0; i < kArmJointCount; ++i) {
-                    log_tau_cart[i] = tau_cart[static_cast<int>(i)];
-                }
-                for (size_t i = 0; i < kArmJointCount; ++i) {
-                    const double tau_cor = clip(
-                        kDocCoriolisScale * coriolis[i], kDocCoriolisLimit);
-                    const double tau_ff = clip(
-                        kGravityScale[i] * gravity[i] + tau_cor +
-                            friction_feedforward(i, qd_filt[static_cast<int>(i)]) -
-                            dns * tau_null_damp[static_cast<int>(i)] -
-                            task_damp * qd_task[static_cast<int>(i)] +
-                            tau_cart[static_cast<int>(i)],
-                        kEffortLimit[i]);
-                    const double q_des = q[i] + dq[static_cast<int>(i)];
-                    const double qd_des = clip(qd_null_damp[static_cast<int>(i)], kDocQdDesLimit);
-                    cmds.push_back(openarm::damiao_motor::MITParam{
-                        kDocKp[i], kDocKd[i], q_des, qd_des, tau_ff});
-                }
-            } else {
-                holding_shake = false;
-                watchdog_hold = false;
-                Eigen::Matrix<double, 6, 1> err;
-                err.head<3>() = pos_err;
-                err.tail<3>() = rot_err;
-                const Eigen::MatrixXd j_pinv = damped_pseudoinverse(jacobian, jac_damping);
-                Eigen::VectorXd dq = Eigen::VectorXd::Zero(7);
-                if (pos_err.norm() >= pos_deadzone || rot_err.norm() >= rot_deadzone) {
-                    dq = correction_gain * (j_pinv * err);
-                    for (int i = 0; i < 7; ++i) {
-                        dq[i] = clip(dq[i], max_correction);
-                    }
-                }
-                const Eigen::MatrixXd null =
-                    Eigen::MatrixXd::Identity(7, 7) - j_pinv * jacobian;
-                const Eigen::VectorXd qd_null = null * qd_vec;
-                for (size_t i = 0; i < kArmJointCount; ++i) {
-                    const double tau_ff = clip(kGravityScale[i] * gravity[i], kEffortLimit[i]);
-                    const double q_des = q[i] + dq[static_cast<int>(i)];
-                    cmds.push_back(openarm::damiao_motor::MITParam{
-                        lock_kp[i], lock_kd[i], q_des, qd_null[static_cast<int>(i)], tau_ff});
-                }
-            }
             }
             openarm->get_arm().mit_control_all(cmds);
             hold_gripper(openarm, gripper_q);
@@ -977,19 +965,17 @@ int main(int argc, char** argv) {
                 const double t_log =
                     std::chrono::duration<double>(std::chrono::steady_clock::now() - lock_started)
                         .count();
-                csv_log << t_log << ','
-                        << ((holding_shake || shaking_now) ? 1 : 0) << ','
+                csv_log << t_log << ',' << ((holding_shake || shaking_now) ? 1 : 0) << ','
                         << (watchdog_hold ? 1 : 0) << ',' << runaway_count << ','
-                        << pos_err.norm() * 1000.0 << ',' << rot_err.norm() << ','
-                        << ee_lin << ',' << ee_ang << ',' << max_qd << ','
-                        << log_dns << ',' << log_task_damp;
+                        << pos_err.norm() * 1000.0 << ',' << rot_err.norm() << ',' << ee_lin << ','
+                        << ee_ang << ',' << max_qd << ',' << log_dns << ',' << log_task_damp;
                 write_csv_values(csv_log, q);
                 write_csv_values(csv_log, qd);
                 for (int i = 0; i < 7; ++i) {
                     csv_log << ',' << qd_filt[i];
                 }
-                csv_log << ',' << position.x() << ',' << position.y() << ',' << position.z()
-                        << ',' << rot_err.x() << ',' << rot_err.y() << ',' << rot_err.z();
+                csv_log << ',' << position.x() << ',' << position.y() << ',' << position.z() << ','
+                        << rot_err.x() << ',' << rot_err.y() << ',' << rot_err.z();
                 for (size_t i = 0; i < kArmJointCount; ++i) {
                     csv_log << ',' << (i < cmds.size() ? cmds[i].q : 0.0);
                 }
@@ -1015,9 +1001,8 @@ int main(int argc, char** argv) {
 
             const auto now_print = std::chrono::steady_clock::now();
             if (now_print - last_print >= std::chrono::seconds(1)) {
-                std::cout << "|dp|=" << pos_err.norm() * 1000.0 << " mm  |dR|="
-                          << rot_err.norm() << " rad  |qd|=" << max_qd
-                          << "  |v|=" << ee_lin << "  |w|=" << ee_ang;
+                std::cout << "|dp|=" << pos_err.norm() * 1000.0 << " mm  |dR|=" << rot_err.norm()
+                          << " rad  |qd|=" << max_qd << "  |v|=" << ee_lin << "  |w|=" << ee_ang;
                 std::cout << std::endl;
                 last_print = now_print;
             }
