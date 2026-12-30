@@ -217,12 +217,12 @@ bool Control::unilateral_step() {
     // get motor status
     std::vector<MotorState> arm_motor_states;
     for (const auto& motor : openarm_->get_arm().get_motors()) {
-        arm_motor_states.push_back({motor.get_position(), motor.get_velocity(), 0.0});
+        arm_motor_states.push_back({motor.get_position(), motor.get_velocity(), motor.get_torque()});
     }
 
     std::vector<MotorState> gripper_motor_states;
     for (const auto& motor : openarm_->get_gripper().get_motors()) {
-        gripper_motor_states.push_back({motor.get_position(), motor.get_velocity(), 0.0});
+        gripper_motor_states.push_back({motor.get_position(), motor.get_velocity(), motor.get_torque()});
     }
 
     // convert joint to motor

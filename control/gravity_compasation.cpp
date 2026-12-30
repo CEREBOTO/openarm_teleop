@@ -20,6 +20,7 @@
 #include <iostream>
 #include <openarm/can/socket/openarm.hpp>
 #include <openarm/damiao_motor/dm_motor_constants.hpp>
+#include <openarm_constants.hpp>
 #include <openarm_port/openarm_init.hpp>
 #include <thread>
 
@@ -79,6 +80,10 @@ int main(int argc, char** argv) {
             openarm_init::OpenArmInitializer::initialize_openarm(can_interface, true);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        const auto control_period = std::chrono::nanoseconds(
+            static_cast<int64_t>(1'000'000'000.0 / FREQUENCY));
+        auto next_tick = std::chrono::steady_clock::now();
+
         auto start_time = std::chrono::high_resolution_clock::now();
         auto last_hz_display = start_time;
         int frame_count = 0;
@@ -131,6 +136,13 @@ int main(int argc, char** argv) {
             openarm->get_arm().mit_control_all(cmds);
 
             openarm->recv_all();
+
+            next_tick += control_period;
+            const auto now = std::chrono::steady_clock::now();
+            if (next_tick < now) {
+                next_tick = now + control_period;
+            }
+            std::this_thread::sleep_until(next_tick);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
