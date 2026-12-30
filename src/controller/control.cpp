@@ -120,62 +120,29 @@ bool Control::bilateral_step() {
     size_t gripper_dof = robot_state_->hand_state().get_size();
 
     std::vector<double> joint_arm_positions(arm_dof, 0.0);
-    std::vector<double> joint_arm_velocities(arm_dof, 0.0);
-    std::vector<double> joint_arm_efforts(arm_dof, 0.0);
-
-    std::vector<double> joint_gripper_positions(gripper_dof, 0.0);
-    std::vector<double> joint_gripper_velocities(gripper_dof, 0.0);
-    std::vector<double> joint_gripper_efforts(gripper_dof, 0.0);
-
     for (size_t i = 0; i < arm_dof; ++i) {
         joint_arm_positions[i] = joint_arm_states[i].position;
-        joint_arm_velocities[i] = joint_arm_states[i].velocity;
-    }
-
-    for (size_t i = 0; i < gripper_dof; ++i) {
-        joint_gripper_positions[i] = joint_gripper_states[i].position;
-        joint_gripper_velocities[i] = joint_gripper_states[i].velocity;
     }
 
     std::vector<double> gravity(arm_dof, 0.0);
-    std::vector<double> coriolis(arm_dof, 0.0);
-    std::vector<double> friction(arm_dof + gripper_dof, 0.0);
 
     std::vector<JointState> joint_arm_states_ref = robot_state_->arm_state().get_all_references();
     std::vector<JointState> joint_gripper_states_ref =
         robot_state_->hand_state().get_all_references();
 
-    std::vector<double> joint_arm_positions_ref(arm_dof);
-
-    for (size_t i = 0; i < arm_dof; ++i) {
-        joint_arm_positions_ref[i] = joint_arm_states_ref[i].position;
-    }
-
     if (role_ == ROLE_LEADER) {
         dynamics_l_->GetGravity(joint_arm_positions.data(), gravity.data());
-        dynamics_l_->GetCoriolis(joint_arm_positions.data(), joint_arm_velocities.data(),
-                                 coriolis.data());
-
     } else if (role_ == ROLE_FOLLOWER) {
         dynamics_f_->GetGravity(joint_arm_positions.data(), gravity.data());
-        dynamics_f_->GetCoriolis(joint_arm_positions.data(), joint_arm_velocities.data(),
-                                 coriolis.data());
     }
 
-    // Friction (compute joint friction)
-    for (size_t i = 0; i < joint_arm_velocities.size(); ++i)
-        ComputeFriction(joint_arm_velocities.data(), friction.data(), i);
-    for (size_t i = 0; i < joint_gripper_velocities.size(); ++i)
-        ComputeFriction(joint_gripper_velocities.data(), friction.data(),
-                        joint_arm_velocities.size() + i);
-
-    // set gravity and friciton comp joint torque value
+    // Match OpenArmHW: feedforward is gravity only. Gripper has no gravity term.
     for (size_t i = 0; i < arm_dof; i++) {
-        joint_arm_states_ref[i].effort = gravity[i] + friction[i];
+        joint_arm_states_ref[i].effort = gravity[i];
     }
 
     for (size_t i = 0; i < gripper_dof; i++) {
-        joint_gripper_states_ref[i].effort = friction[i + arm_dof];
+        joint_gripper_states_ref[i].effort = 0.0;
     }
 
     std::vector<MotorState> motor_arm_states =
@@ -254,27 +221,16 @@ bool Control::unilateral_step() {
     }
 
     std::vector<double> gravity(arm_dof, 0.0);
-    std::vector<double> coriolis(arm_dof, 0.0);
-    std::vector<double> friction(arm_dof + gripper_dof, 0.0);
 
     if (role_ == ROLE_LEADER) {
-        // calc dynamics
         dynamics_l_->GetGravity(joint_arm_positions.data(), gravity.data());
-        dynamics_l_->GetCoriolis(joint_arm_positions.data(), joint_arm_velocities.data(),
-                                 coriolis.data());
-
-        for (size_t i = 0; i < joint_arm_velocities.size(); ++i)
-            ComputeFriction(joint_arm_velocities.data(), friction.data(), i);
-
-        for (size_t i = 0; i < joint_gripper_velocities.size(); ++i)
-            ComputeFriction(joint_gripper_velocities.data(), friction.data(), arm_dof + i);
 
         // arm joint state
         std::vector<JointState> joint_arm_state_torque(arm_dof);
         for (size_t i = 0; i < arm_dof; ++i) {
             joint_arm_state_torque[i].position = joint_arm_positions[i];
             joint_arm_state_torque[i].velocity = joint_arm_velocities[i];
-            joint_arm_state_torque[i].effort = gravity[i] + friction[i] * 0.3 + coriolis[i] * 0.1;
+            joint_arm_state_torque[i].effort = gravity[i];
         }
 
         // gripper joint state
@@ -282,7 +238,7 @@ bool Control::unilateral_step() {
         for (size_t i = 0; i < gripper_dof; ++i) {
             joint_gripper_state_torque[i].position = joint_gripper_positions[i];
             joint_gripper_state_torque[i].velocity = joint_gripper_velocities[i];
-            joint_gripper_state_torque[i].effort = friction[arm_dof + i] * 0.3;
+            joint_gripper_state_torque[i].effort = 0.0;
         }
 
         std::vector<MotorState> motor_arm_states =
@@ -318,6 +274,8 @@ bool Control::unilateral_step() {
     }
 
     else if (role_ == ROLE_FOLLOWER) {
+        dynamics_f_->GetGravity(joint_arm_positions.data(), gravity.data());
+
         std::vector<JointState> joint_arm_states_ref =
             robot_state_->arm_state().get_all_references();
         std::vector<JointState> joint_hand_states_ref =
@@ -333,7 +291,8 @@ bool Control::unilateral_step() {
         arm_cmds.reserve(arm_motor_refs.size());
         for (size_t i = 0; i < arm_motor_refs.size(); ++i) {
             arm_cmds.emplace_back(openarm::damiao_motor::MITParam{
-                Kp_[i], Kd_[i], arm_motor_refs[i].position, arm_motor_refs[i].velocity, 0.0});
+                Kp_[i], Kd_[i], arm_motor_refs[i].position, arm_motor_refs[i].velocity,
+                gravity[i]});
         }
 
         std::vector<openarm::damiao_motor::MITParam> hand_cmds;

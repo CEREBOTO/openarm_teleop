@@ -49,7 +49,9 @@ fi
 LEADER_URDF_PATH="$TMPDIR/${ARM_TYPE}_leader.urdf"
 FOLLOWER_URDF_PATH="$TMPDIR/${ARM_TYPE}_follower.urdf"
 WS_DIR=~/worktest/ros2_ws
-XACRO_PATH="$WS_DIR/src/openarm_description/assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro"
+# Source tree only has openarm_v2.0.zip. Use the installed package.
+DESC_PREFIX="$WS_DIR/install/openarm_description/share/openarm_description"
+XACRO_PATH="$DESC_PREFIX/assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro"
 BIN_PATH=~/worktest/openarm_teleop/build/unilateral_control
 
 # Check workspace
@@ -60,10 +62,10 @@ if [ ! -d "$WS_DIR" ]; then
     exit 1
 fi
 
-# Check openarm_description package
-if [ ! -d "$WS_DIR/src/openarm_description" ]; then
-    echo "[ERROR] Could not find package: $WS_DIR/src/openarm_description" >&2
-    echo "Please make sure to clone openarm_description into $WS_DIR/src/" >&2
+# Check installed openarm_description package
+if [ ! -d "$DESC_PREFIX" ]; then
+    echo "[ERROR] Could not find installed package: $DESC_PREFIX" >&2
+    echo "Build openarm_description in $WS_DIR first." >&2
     exit 1
 fi
 

@@ -26,6 +26,21 @@
 
 std::atomic<bool> keep_running(true);
 
+namespace {
+constexpr size_t kArmJointCount = 7;
+// 模型重力矩的逐关节系数。1.0 表示按 URDF 原样补偿。
+// 托得过轻就调小，托不住就调大。只改下发力矩，不改模型。
+constexpr double kGravityScale[kArmJointCount] = {
+    1.1,  // J1
+    1.1,  // J2
+    1.0,  // J3
+    1.0,  // J4
+    1.0,  // J5
+    1.6,  // J6
+    1.6,  // J7
+};
+}  // namespace
+
 void signal_handler(int signal) {
     if (signal == SIGINT) {
         std::cout << "\nCtrl+C detected. Exiting loop..." << std::endl;
@@ -122,9 +137,8 @@ int main(int argc, char** argv) {
             }
 
             arm_dynamics.GetGravity(arm_joint_positions.data(), grav_torques.data());
-
-            for (size_t i = 0; i < openarm->get_arm().get_motors().size(); ++i) {
-                // std::cout << "grav_torques[" << i << "] = " << grav_torques[i] << std::endl;
+            for (size_t i = 0; i < grav_torques.size() && i < kArmJointCount; ++i) {
+                grav_torques[i] *= kGravityScale[i];
             }
 
             std::vector<openarm::damiao_motor::MITParam> cmds;
